@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos de faena 7x7</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e4e2db;--work:#d9822b;--workbg:#fdf0e1;--rest:#2f7d6d;--restbg:#e3f1ee;--today:#1d2330;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14171d;--card:#1c2029;--ink:#eceae4;--mute:#9aa1ad;--line:#2b303b;--work:#f0a050;--workbg:#3a2a18;--rest:#5cc0aa;--restbg:#163029;--today:#eceae4;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14171d;--card:#1c2029;--ink:#eceae4;--mute:#9aa1ad;--line:#2b303b;--work:#f0a050;--workbg:#3a2a18;--rest:#5cc0aa;--restbg:#163029;--today:#eceae4;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:760px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.nav h2{font-size:18px;margin:0;text-transform:capitalize;text-align:center;flex:1}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.dow{font-size:12px;color:var(--mute);text-align:center;padding:4px 0}
+.day{aspect-ratio:1/1;min-height:44px;border-radius:10px;padding:5px 6px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;border:2px solid transparent;cursor:pointer;background:transparent;text-align:left}
+.day small{font-size:10px;font-weight:600;letter-spacing:.03em}
+.day.w{background:var(--workbg);color:var(--work)}
+.day.r{background:var(--restbg);color:var(--rest)}
+.day.out{opacity:.35}
+.day.today{border-color:var(--today)}
+.day.sel{outline:2px solid var(--ink);outline-offset:1px}
+.day.empty{visibility:hidden;cursor:default}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input[type=date]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.res{margin-top:12px;padding:12px;border-radius:12px;font-size:15px}
+.res.w{background:var(--workbg)}.res.r{background:var(--restbg)}
+.res b{font-size:18px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:7px 14px}
+.seg button.on{background:var(--ink);color:var(--card)}
+.grid.week{grid-template-columns:1fr;gap:8px}
+.day.wk{aspect-ratio:auto;min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;padding:10px 14px;font-size:16px}
+.day.wk .l{display:flex;flex-direction:column;text-transform:capitalize}
+.day.wk .l span{font-size:12px;color:var(--mute);text-transform:none}
+.day.wk small{font-size:12px}
+.stats{font-size:14px;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Turnos de faena 7x7</h1>
+      <p class="sub">7 días de trabajo, 7 días de descanso, en ciclos de 14 días.</p>
+    </div>
+    <button id="theme" aria-label="Cambiar tema">Tema: auto</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="seg" role="group" aria-label="Vista">
+        <button id="mMonth" class="on">Mes</button>
+        <button id="mWeek">Semana</button>
+      </div>
+    </div>
+    <div class="nav">
+      <button id="prev" aria-label="Mes anterior">←</button>
+      <h2 id="title"></h2>
+      <button id="next" aria-label="Mes siguiente">→</button>
+    </div>
+    <div class="grid" id="dow"></div>
+    <div class="grid" id="cal" style="margin-top:4px"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--work)"></i>Trabaja</span>
+      <span><i class="dot" style="background:var(--rest)"></i>Descansa</span>
+      <span><i class="dot" style="border:2px solid var(--today);background:none"></i>Hoy</span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="row" style="margin-top:10px"><button id="todayBtn">Ir a hoy</button></div>
+  </div>
+
+  <div class="card">
+    <label for="q">Consultar una fecha</label>
+    <div class="row">
+      <input type="date" id="q">
+      <button id="go">Consultar</button>
+    </div>
+    <div id="res"></div>
+  </div>
+
+  <div class="card">
+    <label for="anchor">Inicio de un periodo de trabajo (configurable)</label>
+    <div class="row">
+      <input type="date" id="anchor" value="2026-12-09">
+    </div>
+    <p class="sub" style="margin-top:8px">Referencia: descansa desde el miércoles 02/12 y vuelve a trabajar el miércoles 09/12/2026. Cambia la fecha si el ciclo se corre.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  var DIAS=["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+  var DOW=["L","M","X","J","V","S","D"];
+  var DAY=86400000;
+  function utc(y,m,d){return Date.UTC(y,m,d)}
+  function parse(s){var p=s.split("-");return utc(+p[0],+p[1]-1,+p[2])}
+  function fmt(t){var d=new Date(t);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")}
+  function long(t){var d=new Date(t);var wd=DIAS[(d.getUTCDay()+6)%7];return wd+" "+d.getUTCDate()+" de "+MESES[d.getUTCMonth()]+" de "+d.getUTCFullYear()}
+  var now=new Date();
+  var today=utc(now.getFullYear(),now.getMonth(),now.getDate());
+  var anchorEl=document.getElementById("anchor");
+  try{var sv=localStorage.getItem("turnos7x7_anchor");if(sv)anchorEl.value=sv}catch(e){}
+  var anchor=parse(anchorEl.value);
+  var view=new Date(today);view=utc(view.getUTCFullYear(),view.getUTCMonth(),1);
+  var sel=null;var mode="month";
+  function monday(t){return t-((new Date(t).getUTCDay()+6)%7)*DAY}
+  var wk=monday(today);
+
+  // posición dentro del ciclo de 14 días: 0-6 trabajo, 7-13 descanso
+  function pos(t){var n=Math.round((t-anchor)/DAY);return((n%14)+14)%14}
+  function works(t){return pos(t)<7}
+  // día del bloque actual (1..7) y fechas de inicio/fin del bloque
+  function block(t){var p=pos(t);var w=p<7;var start=t-(w?p:p-7)*DAY;return{work:w,n:(w?p:p-7)+1,start:start,end:start+6*DAY}}
+
+  document.getElementById("dow").innerHTML=DOW.map(function(d){return '<div class="dow">'+d+'</div>'}).join("");
+
+  function short(t){var d=new Date(t);return d.getUTCDate()+" "+MESES[d.getUTCMonth()].slice(0,3)}
+  function render(){
+    var cal=document.getElementById("cal"),dow=document.getElementById("dow");
+    document.getElementById("mMonth").className=mode==="month"?"on":"";
+    document.getElementById("mWeek").className=mode==="week"?"on":"";
+    if(mode==="week"){
+      dow.style.display="none";cal.className="grid week";
+      var e=wk+6*DAY;
+      document.getElementById("title").textContent=short(wk)+" – "+short(e)+" "+new Date(e).getUTCFullYear();
+      var h="",wd=0;
+      for(var i=0;i<7;i++){
+        var t=wk+i*DAY,w=works(t);if(w)wd++;
+        h+='<button class="day wk '+(w?"w":"r")+(t===today?" today":"")+(t===sel?" sel":"")+'" data-t="'+t+'" aria-label="'+long(t)+': '+(w?"trabaja":"descansa")+'"><span class="l">'+DIAS[i]+'<span>'+new Date(t).getUTCDate()+" de "+MESES[new Date(t).getUTCMonth()]+'</span></span><small>'+(w?"TRABAJA":"DESCANSA")+'</small></button>';
+      }
+      cal.innerHTML=h;
+      document.getElementById("stats").textContent="En esta semana: "+wd+" días de trabajo y "+(7-wd)+" de descanso."+(wd>0&&wd<7?" El turno cambia dentro de la semana.":"");
+      return;
+    }
+    dow.style.display="";cal.className="grid";
+    var d=new Date(view);var y=d.getUTCFullYear(),m=d.getUTCMonth();
+    document.getElementById("title").textContent=MESES[m]+" "+y;
+    var first=utc(y,m,1);var lead=(new Date(first).getUTCDay()+6)%7;
+    var dim=new Date(utc(y,m+1,0)).getUTCDate();
+    var h2="",wd2=0;
+    for(var i2=0;i2<lead;i2++)h2+='<div class="day empty"></div>';
+    for(var k=1;k<=dim;k++){
+      var t2=utc(y,m,k);var w2=works(t2);if(w2)wd2++;
+      h2+='<button class="day '+(w2?"w":"r")+(t2===today?" today":"")+(t2===sel?" sel":"")+'" data-t="'+t2+'" aria-label="'+long(t2)+': '+(w2?"trabaja":"descansa")+'">'+k+'<small>'+(w2?"TRABAJA":"DESCANSA")+'</small></button>';
+    }
+    cal.innerHTML=h2;
+    document.getElementById("stats").textContent="En este mes: "+wd2+" días de trabajo y "+(dim-wd2)+" de descanso.";
+  }
+
+  function answer(t){
+    sel=t;
+    var b=block(t);var el=document.getElementById("res");
+    var rel=t===today?" (hoy)":"";
+    var next=b.end+DAY;
+    el.className="res "+(b.work?"w":"r");
+    el.innerHTML="<div>"+long(t)+rel+"</div><b>"+(b.work?"Está trabajando":"Está descansando")+"</b>"+
+      "<div>Día "+b.n+" de 7 · bloque del "+long(b.start).replace(/^\S+ /,"")+" al "+long(b.end).replace(/^\S+ /,"")+".</div>"+
+      "<div>"+(b.work?"Descansa desde el ":"Vuelve a trabajar el ")+long(next)+".</div>";
+    document.getElementById("q").value=fmt(t);
+    var d=new Date(t);view=utc(d.getUTCFullYear(),d.getUTCMonth(),1);wk=monday(t);
+    render();
+  }
+
+  document.getElementById("prev").onclick=function(){if(mode==="week"){wk-=7*DAY}else{var d=new Date(view);view=utc(d.getUTCFullYear(),d.getUTCMonth()-1,1)}render()};
+  document.getElementById("next").onclick=function(){if(mode==="week"){wk+=7*DAY}else{var d=new Date(view);view=utc(d.getUTCFullYear(),d.getUTCMonth()+1,1)}render()};
+  document.getElementById("mMonth").onclick=function(){mode="month";var d=new Date(wk+3*DAY);view=utc(d.getUTCFullYear(),d.getUTCMonth(),1);render()};
+  document.getElementById("mWeek").onclick=function(){mode="week";if(sel!==null)wk=monday(sel);render()};
+  var themeBtn=document.getElementById("theme"),themes=["auto","light","dark"],names={auto:"auto",light:"claro",dark:"oscuro"},th="auto";
+  try{th=localStorage.getItem("turnos7x7_theme")||"auto"}catch(e){}
+  function applyTheme(){var r=document.documentElement;if(th==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",th);themeBtn.textContent="Tema: "+names[th]}
+  themeBtn.onclick=function(){th=themes[(themes.indexOf(th)+1)%3];try{localStorage.setItem("turnos7x7_theme",th)}catch(e){}applyTheme()};
+  applyTheme();
+  document.getElementById("todayBtn").onclick=function(){answer(today)};
+  document.getElementById("cal").onclick=function(e){var b=e.target.closest(".day");if(b&&b.dataset.t)answer(+b.dataset.t)};
+  document.getElementById("go").onclick=function(){var v=document.getElementById("q").value;if(v)answer(parse(v))};
+  document.getElementById("q").onchange=function(){if(this.value)answer(parse(this.value))};
+  anchorEl.onchange=function(){
+    if(!this.value)return;anchor=parse(this.value);
+    try{localStorage.setItem("turnos7x7_anchor",this.value)}catch(e){}
+    if(sel!==null)answer(sel);else render();
+  };
+  answer(today);
+})();
+</script>
+</body>
+</html>
